@@ -1,0 +1,25 @@
+name: diag-indexacao
+on: { push: { branches: [diag-indexacao] } }
+permissions: { contents: read }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://painel-emendas.pages.dev
+          pip -q install beautifulsoup4 >/dev/null
+          for p in municipio/campinas-sp municipio/agua-preta-pe municipio/vila-propicio-go ""; do curl -s $B/$p/ > "/tmp/$(echo ${p:-home}|tr / _).html"; done
+          python3 - <<'P'
+          import glob,difflib,re
+          from bs4 import BeautifulSoup
+          t={}
+          for f in sorted(glob.glob('/tmp/*.html')):
+              s=BeautifulSoup(open(f).read(),'html.parser')
+              for x in s(['script','style','nav','header','footer']): x.decompose()
+              txt=re.sub(r'\s+',' ',s.get_text(' ')).strip(); t[f]=txt
+              print('=====',f,len(txt.split()),'palavras; links internos:',len([a for a in s.find_all('a') if a.get('href','').startswith(('/','../','https://painel'))]))
+              print(txt[:1500])
+          k=[x for x in t if 'municipio' in x]
+          print('similaridade campinas x agua-preta:',round(difflib.SequenceMatcher(None,t[k[1]],t[k[0]]).ratio(),2))
+          print('similaridade agua-preta x vila-propicio:',round(difflib.SequenceMatcher(None,t[k[0]],t[k[2]]).ratio(),2))
+          P
