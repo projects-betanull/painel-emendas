@@ -1,5 +1,7 @@
 # Painel Público (antigo Painel de Emendas) — ETL
 
+**Site: [painel-emendas.pages.dev](https://painel-emendas.pages.dev/)**: quanto cada município recebeu em emendas parlamentares federais, de quem e para quem; [acompanhamento parlamentar](https://painel-emendas.pages.dev/parlamento/), [transparência das ONGs](https://painel-emendas.pages.dev/ongs/), [explorar os dados](https://painel-emendas.pages.dev/explorar/) e [servidor MCP para IA](https://painel-emendas.pages.dev/ia/).
+
 Baixa as emendas parlamentares do Portal da Transparência, liga cada linha ao município (código IBGE) e gera as tabelas do painel. Roda de graça todo dia no GitHub Actions.
 
 ## O que sai em `data/out/`

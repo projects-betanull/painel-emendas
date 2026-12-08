@@ -67,6 +67,21 @@ jobs:
           # A pasta functions/ (MCP em /mcp e /api/gestao) vai junto com o site.
           npx --yes wrangler@4 pages deploy site --project-name=painel-emendas --branch=main --commit-dirty=true
 
+      - name: Avisar os buscadores (IndexNow)
+        # Bing, Yandex, Seznam e Naver recebem a lista de páginas logo após a publicação (Google não usa IndexNow:
+        # para ele vale o sitemap enviado no Search Console). A chave é pública por desenho: fica em
+        # etl/site_static/<chave>.txt. Falha aqui não derruba o ETL.
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        continue-on-error: true
+        run: |
+          CHAVE=90b297d481548244aa4eaf83583d3202
+          grep -o '<loc>[^<]*</loc>' site/sitemap.xml | sed 's/<[^>]*>//g' | head -n 10000 \
+            | jq -R . | jq -s --arg k "$CHAVE" \
+              '{host: "painel-emendas.pages.dev", key: $k, keyLocation: ("https://painel-emendas.pages.dev/" + $k + ".txt"), urlList: .}' > /tmp/indexnow.json
+          echo "URLs enviadas: $(jq '.urlList | length' /tmp/indexnow.json)"
+          curl -sS -o /dev/null -w "IndexNow: HTTP %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'content-type: application/json; charset=utf-8' --data @/tmp/indexnow.json
+
       - name: Publicar no Cloudflare R2
         # Só roda se os segredos do R2 estiverem configurados no repositório.
         if: ${{ env.R2_BUCKET != '' }}
